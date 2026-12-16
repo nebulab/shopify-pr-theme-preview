@@ -20,11 +20,12 @@ case "$2" in
     echo "╭─ success ───╮"; echo "│ The theme was deleted. │"; echo "╰─────────────╯" ;;
 esac
 EOF
-# Fake curl: GitHub returns no PR comments.
+# Fake curl: GitHub returns $FAKE_COMMENTS as the PR comments, or none.
 cat > "$WORK/bin/curl" <<'EOF'
 #!/bin/bash
-for a in "$@"; do [ "$a" = "\n%{http_code}" ] && { printf '[]\n200'; exit 0; }; done
-echo '[]'
+comments=${FAKE_COMMENTS:-[]}
+for a in "$@"; do [ "$a" = "\n%{http_code}" ] && { printf '%s\n200' "$comments"; exit 0; }; done
+echo "$comments"
 EOF
 chmod +x "$WORK/bin/shopify" "$WORK/bin/curl"
 export PATH="$WORK/bin:$PATH"
@@ -130,5 +131,14 @@ check "cleanup with 3.x list" "$(cat "$FAKE_DELETED" 2>/dev/null)" 42
 echo '{"themes":[{"id":"100","name":"Same name","role":"live","processing":false}]}' > "$WORK/list.out"
 rc=0; check_theme_exists_by_name "Same name" > /dev/null 2>&1 || rc=$?
 check "deploy name lookup skips live theme" "$rc" 1
+
+rm -f "$FAKE_DELETED"
+
+# 8. Cleanup finds the theme ID in the deploy comment's marker, even after the PR was renamed.
+echo '{"themes":[]}' > "$WORK/list.out"
+FAKE_COMMENTS='[{"body":"Preview\n<!-- SHOPIFY_THEME_ID: 214460399958 -->","created_at":"2026-12-16T17:31:08Z"}]' \
+  PR_TITLE="Renamed after the preview was created" bash "$ROOT/scripts/cleanup.sh" > /dev/null 2>&1
+check "cleanup deletes the theme from the comment marker" "$(cat "$FAKE_DELETED" 2>/dev/null)" 214460399958
+rm -f "$FAKE_DELETED"
 
 exit $fail

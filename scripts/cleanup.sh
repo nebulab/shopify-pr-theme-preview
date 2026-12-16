@@ -46,8 +46,10 @@ github_api() {
 
 # Helper function: extract the most recent theme marker from PR comments
 extract_latest_theme_marker() {
-  # Read JSON from stdin and process it with Node.js
-  node <<'NODE'
+  # Read JSON from stdin and process it with Node.js. The script goes in -e: fed as a
+  # heredoc it would take over stdin, and the comments piped in would never reach it.
+  local script
+  IFS= read -r -d '' script <<'NODE' || true
 const fs = require('fs');
 const data = fs.readFileSync(0, 'utf8');  // Read from stdin
 
@@ -118,6 +120,7 @@ if (latest.name) {
   process.stdout.write(`|${latest.id}`);
 }
 NODE
+  node -e "$script"
 }
 
 # Sanitize PR title for theme name (must match deploy.sh logic)

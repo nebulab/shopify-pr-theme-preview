@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 First release of Nebulab's fork. Consumers move from `ShopLab-Team/shoplab-pr-shopify-theme-preview@v1` to `nebulab/shopify-pr-theme-preview@v2`; the inputs are unchanged.
 
 ### Fixed
+- Cleanup reads the theme ID from the deploy comment again. Its Node script was fed as a heredoc, which took over stdin, so the comments never reached it and cleanup always fell back to the PR title: a PR renamed after its preview was created left the theme behind.
 - When CLI 5.x rejects files on an update, the error comment lists them instead of the raw output with its progress lines.
 - Successful previews no longer report "Shopify Theme Preview Failed" with Shopify CLI 5.x. `theme push --json` now prints progress lines and then a multi-line result, which the old parser couldn't read. The theme was created, but no theme ID was saved in the PR comments. Both the old and new output formats are now parsed, and CLI 5.x upload issues are reported as errors.
 - PR cleanup now finds the theme by name when no theme ID was saved. It couldn't read the CLI 5.x `theme list` format (`{"themes":[...]}`), so every preview whose deploy had falsely failed was never deleted.
