@@ -90,6 +90,11 @@ rm -f "$FAKE_DELETED"
 rc=0; upload_theme 555 false > /dev/null || rc=$?
 check "5.x partial update fails" "$rc" 1
 
+# CLI 5.x exits 1 on a partial push: the error lists the rejected files, not the progress lines.
+rc=0; FAKE_PUSH_STATUS=1 upload_theme 555 false > /dev/null || rc=$?
+check "5.x failed update fails" "$rc" 1
+check "5.x failed update lists rejected file" "$THEME_ERRORS" "• /repo/sections/header.liquid: Liquid syntax error"
+
 # 3b. A partial result with no issues listed is still a failure.
 { progress; echo '{"status":"partial","changed":true,"theme":{"id":"556","name":"x","role":"unpublished","storeDomain":"s","previewUrl":null,"editorUrl":null},"issues":[]}'; } > "$WORK/push.out"
 rc=0; create_theme_with_retry "x" > /dev/null || rc=$?

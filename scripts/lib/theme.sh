@@ -324,7 +324,10 @@ upload_theme() {
       return 0
     fi
   else
-    THEME_ERRORS="$OUTPUT"
+    # CLI 5.x exits 1 when the store rejects files: list them instead of the raw output
+    THEME_ERRORS=""
+    [ -n "$parsed_json" ] && THEME_ERRORS=$(echo "$parsed_json" | extract_json_value "" "format_errors")
+    [ -z "$THEME_ERRORS" ] && THEME_ERRORS="$OUTPUT"
     # Check for "doesn't exist" or "not found" errors
     if echo "$OUTPUT" | grep -qi "doesn't exist\|not found"; then
       echo "❌ Theme ID ${theme_id} no longer exists on Shopify. Cannot update."

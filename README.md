@@ -1,7 +1,8 @@
 # Shopify PR Theme Preview Action
 
-[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Shopify%20PR%20Theme%20Preview-blue?logo=github)](https://github.com/marketplace/actions/shoplab-pr-shopify-theme-preview)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+> **Nebulab's fork** of [ShopLab-Team/shoplab-pr-shopify-theme-preview](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview). Upstream can't read the JSON output of Shopify CLI 5, so every new preview is reported as failed and never cleaned up. This fork carries the fix from upstream [PR 6](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/pull/6) and [PR 8](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/pull/8) and pins the CLI to 5.x. Pin `nebulab/shopify-pr-theme-preview@v2`. We'll go back to upstream once it ships a fix.
 
 Automatically deploy and manage Shopify preview themes for pull requests. This GitHub Action creates isolated theme environments for each PR, making it easy to review changes before merging.
 
@@ -108,7 +109,7 @@ jobs:
 
       - name: Deploy/Update PR Theme
         if: github.event.action != 'closed' && (github.event.action != 'labeled' || github.event.label.name == 'rebuild-theme')
-        uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+        uses: nebulab/shopify-pr-theme-preview@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -117,7 +118,7 @@ jobs:
 
       - name: Cleanup PR Theme
         if: github.event.action == 'closed'
-        uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+        uses: nebulab/shopify-pr-theme-preview@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -174,7 +175,7 @@ If your theme requires compilation:
 
 - name: Deploy/Update PR Theme
   if: github.event.action != 'closed'
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -200,7 +201,7 @@ If your build process outputs to a different directory (e.g., `dist`), use `them
 
 - name: Deploy/Update PR Theme
   if: github.event.action != 'closed'
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -218,7 +219,7 @@ To pull settings from a staging theme instead of live:
 
 ```yaml
 - name: Deploy/Update PR Theme
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -238,7 +239,7 @@ If your theme is in a subdirectory, use `theme-root`:
     ref: ${{ github.event.pull_request.head.sha }}
 
 - name: Deploy Theme
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -255,7 +256,7 @@ If you have files that cause errors or shouldn't be uploaded (e.g., instant page
 
 ```yaml
 - name: Deploy/Update PR Theme
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -285,7 +286,7 @@ To receive deployment notifications in Slack:
 
 ```yaml
 - name: Deploy/Update PR Theme
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -312,7 +313,7 @@ To receive deployment notifications in Microsoft Teams:
 
 ```yaml
 - name: Deploy/Update PR Theme
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
@@ -335,7 +336,7 @@ You can enable both notification channels simultaneously:
 
 ```yaml
 - name: Deploy/Update PR Theme
-  uses: ShopLab-Team/shoplab-pr-shopify-theme-preview@v1
+  uses: nebulab/shopify-pr-theme-preview@v2
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     shopify-store-url: ${{ secrets.SHOPIFY_STORE_URL }}
