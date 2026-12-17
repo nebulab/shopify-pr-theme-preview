@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-17
+
+First release of Nebulab's fork. Consumers move from `ShopLab-Team/shoplab-pr-shopify-theme-preview@v1` to `nebulab/shopify-pr-theme-preview@v2`; the inputs are unchanged.
+
+### Fixed
+- Cleanup reads the theme ID from the deploy comment again. Its Node script was fed as a heredoc, which took over stdin, so the comments never reached it and cleanup always fell back to the PR title: a PR renamed after its preview was created left the theme behind.
+- When CLI 5.x rejects files on an update, the error comment lists them instead of the raw output with its progress lines.
+- Successful previews no longer report "Shopify Theme Preview Failed" with Shopify CLI 5.x. `theme push --json` now prints progress lines and then a multi-line result, which the old parser couldn't read. The theme was created, but no theme ID was saved in the PR comments. Both the old and new output formats are now parsed, and CLI 5.x upload issues are reported as errors.
+- PR cleanup now finds the theme by name when no theme ID was saved. It couldn't read the CLI 5.x `theme list` format (`{"themes":[...]}`), so every preview whose deploy had falsely failed was never deleted.
+- A theme name or file path containing "limit" no longer triggers the theme-limit handling, which deleted older previews.
+- `cleanup_failed_theme` now checks the CLI's exit code instead of looking for "Success" in its output, which CLI 5.x doesn't print with that capitalisation.
+- PR comments are now read 100 per page instead of 30, so the theme ID marker is still found on busy PRs.
+
+### Changed
+- The repository's own CI runs on GitHub-hosted runners.
+- Finding a theme by name (deploy and cleanup) now only matches unpublished themes, so a live or development theme with the same name is never updated or deleted.
+- Cleanup now logs how many themes the store has, which name it searched for, and the CLI error when the theme list fails.
+
 ## [1.1.4] - 2026-01-06
 
 ### Added

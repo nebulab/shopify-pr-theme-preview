@@ -67,6 +67,8 @@ runs:
       shell: bash
       run: |
         echo "📦 Installing required tools..."
+        # Latest on purpose: the scripts read the CLI 4 and 5 --json output. If a new major changes
+        # it again, previews fail until this fork is updated.
         npm install -g @shopify/cli@latest
         
         # Install jq for JSON parsing (fallback for systems without Node)
