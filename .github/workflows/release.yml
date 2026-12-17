@@ -54,9 +54,9 @@ jobs:
           VERSION="${{ steps.get_version.outputs.version }}"
           VERSION_NUM=${VERSION#v}
           
-          # Try to extract release notes from CHANGELOG
-          # Look for version with or without patch/minor numbers
-          NOTES=$(awk "/## \\[$VERSION_NUM/,/## \\[/{/## \\[/d; p;}" CHANGELOG.md 2>/dev/null | head -n -1)
+          # Print the body of the first CHANGELOG section whose heading starts with the
+          # version (v2 matches "## [2.0.0]"), up to the next "## [" heading
+          NOTES=$(awk -v v="$VERSION_NUM" '/^## \[/ { if (f) exit; if (index($0, "## [" v) == 1) { f = 1; next } } f' CHANGELOG.md)
           
           if [ -z "$NOTES" ]; then
             NOTES="Release $VERSION - Simplified PR Theme Preview Action
