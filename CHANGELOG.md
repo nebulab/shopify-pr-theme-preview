@@ -20,7 +20,6 @@ First release of Nebulab's fork. Consumers move from `ShopLab-Team/shoplab-pr-sh
 
 ### Changed
 - The repository's own CI runs on GitHub-hosted runners.
-- Shopify CLI is pinned to the 5.x major (`@shopify/cli@5`) instead of `@latest`, so a new major can't change the JSON output without warning (same pin as ShopLab-Team/shopify-theme-deployment-manager#8).
 - Finding a theme by name (deploy and cleanup) now only matches unpublished themes, so a live or development theme with the same name is never updated or deleted.
 - Cleanup now logs how many themes the store has, which name it searched for, and the CLI error when the theme list fails.
 
