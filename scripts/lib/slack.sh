@@ -16,9 +16,9 @@ send_slack_notification() {
   local preview_url="${3:-}"
   local theme_id="${4:-}"
   
-  # Escape single quotes and backslashes for JSON
+  # Escape backslashes, double quotes and line breaks for JSON
   local escaped_message
-  escaped_message=$(printf '%s' "$message" | sed 's/\\/\\\\/g' | sed 's/"/\\"/g')
+  escaped_message=$(printf '%s' "$message" | sed 's/\\/\\\\/g' | sed 's/"/\\"/g' | awk 'NR > 1 { printf "\\n" } { printf "%s", $0 }')
   
   # Determine emoji and color based on status
   local emoji

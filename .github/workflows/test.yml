@@ -34,6 +34,9 @@ jobs:
 
       - name: Test CLI JSON output parsing
         run: bash tests/cli-json-output.sh
+
+      - name: Test theme limit cleanup
+        run: bash tests/theme-limit.sh
           
       - name: Validate action.yml
         run: |

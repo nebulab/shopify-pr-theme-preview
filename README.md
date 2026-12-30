@@ -22,34 +22,17 @@ Automatically deploy and manage Shopify preview themes for pull requests. This G
 
 ## 🎯 Automatic Theme Limit Management
 
-Shopify stores have a limit of 20 development themes. This action automatically handles this limit:
+A Shopify store holds up to 20 themes (100 on Shopify Plus). When a new preview hits the limit, the action:
 
-### How it works:
-1. **Detects theme limit errors** - When creating a new theme hits the 20-theme limit
-2. **Finds the oldest theme** - Identifies themes from open PRs (sorted by last update time)
-3. **Respects protected themes** - Skips themes with the `preserve-theme` label
-4. **Auto-removes oldest theme** - Deletes it and notifies the PR author
-5. **Retries theme creation** - Automatically creates your new theme
+1. Lists the store's unpublished themes and looks for them in the comments of the repository's pull requests, where it saves each preview's theme ID.
+2. Deletes up to 2 previews that belong to closed pull requests only.
+3. Tries to create the new preview once more.
+
+Previews of open pull requests and themes the action can't match to a closed pull request are never deleted, whatever their name. If there is nothing it can safely delete, or it can't read the pull requests, the deploy fails and the comment on the pull request says what to do and lists the 5 open pull requests with a preview that were updated least recently. It reads the 500 most recently updated closed pull requests.
 
 ### Label Features:
-- **`preserve-theme`** - Add this label to protect a PR's theme from auto-deletion
-- **`rebuild-theme`** - Add this label to recreate a deleted theme
+- **`rebuild-theme`** - Add this label to pull fresh settings from the source theme, or to recreate a deleted theme
 - **`no-sync`** - Add this label to skip pulling settings from production/source theme
-
-### Auto-Removal Notification:
-When a theme is auto-removed, the PR receives this comment:
-```
-⚠️ Theme Auto-Removed Due to Store Limit
-
-Your preview theme was automatically deleted to make room for newer PRs 
-(Shopify limit: 20 themes).
-
-To recreate your preview theme:
-- Add the label `rebuild-theme` to this PR
-- Or push a new commit
-
-The theme will be automatically recreated.
-```
 
 ## 🚀 Quick Setup
 
@@ -435,7 +418,8 @@ If theme creation fails completely:
 > Failed to create the preview theme due to the following error:
 > 
 > ```
-> Theme limit exceeded (maximum 20 themes)
+> The store has reached Shopify's theme limit. No preview of a closed pull request could be deleted.
+> To make room, delete a theme you no longer need in the Shopify admin (Online Store > Themes) or close a pull request you no longer need, then re-run this workflow.
 > ```
 > 
 > Please fix the errors and push a new commit to retry.

@@ -33,34 +33,6 @@ clean_for_slack() {
   printf '%s' "$cleaned"
 }
 
-# Helper function: Parse JSON using Node.js instead of jq
-parse_json() {
-  local json_input="$1"
-  local json_path="$2"
-  local default_value="${3:-}"
-  
-  echo "$json_input" | node -e "
-    const data = require('fs').readFileSync(0, 'utf8');
-    if (!data.trim()) {
-      console.log('$default_value');
-      process.exit(0);
-    }
-    try {
-      const obj = JSON.parse(data);
-      const path = '$json_path'.split('.');
-      let result = obj;
-      for (const key of path) {
-        if (key && result != null) {
-          result = result[key];
-        }
-      }
-      console.log(result != null ? result : '$default_value');
-    } catch (error) {
-      console.log('$default_value');
-    }
-  " 2>/dev/null || echo "$default_value"
-}
-
 # Helper function: extract the result object from `shopify theme push --json` output (stdin).
 # CLI 3.x prints one line: {"theme":{...}}. CLI 5.x prints NDJSON {"type":"progress",...} lines,
 # then a pretty-printed {"status":...,"theme":{...},"issues":[...]}. Text from stderr can be mixed in.
@@ -182,7 +154,6 @@ extract_latest_theme_marker() {
 # Export functions for use in other scripts
 export -f strip_ansi_codes
 export -f clean_for_slack
-export -f parse_json
 export -f extract_json_value
 export -f extract_cli_result
 export -f extract_latest_theme_marker
