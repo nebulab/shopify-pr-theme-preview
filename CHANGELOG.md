@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- When the store has reached Shopify's theme limit, the action now makes room by deleting up to 2 previews of closed pull requests and tries again. Since 1.1.0 it never deleted anything, and it wouldn't have retried if it had.
+- Previews are recognized by the theme ID saved in the pull request comments instead of `PR-` or `FLASH-` in the theme name. Previews of open pull requests, and themes that no closed pull request claims, are never deleted.
+- The error comment for a full store says why nothing was deleted and what to do, and lists the open pull requests with a preview that were updated least recently.
+- Slack notifications for errors with more than one line are sent again: the line breaks made the message invalid.
+- Shopify's error for a full store ("A shop may only have 100 themes") is recognized. Before, the deploy failed without trying to make room.
+
+### Changed
+- The README and the example workflow no longer mention the `preserve-theme` label and the auto-removal comment, which the action hasn't supported since 1.1.0.
+- The README, `package.json` and `action.yml` point to this repository instead of ShopLab's.
+
 ## [2.0.0] - 2026-12-17
 
 First release of Nebulab's fork. Consumers move from `ShopLab-Team/shoplab-pr-shopify-theme-preview@v1` to `nebulab/shopify-pr-theme-preview@v2`; the inputs are unchanged.

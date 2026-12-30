@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Nebulab's fork** of [ShopLab-Team/shoplab-pr-shopify-theme-preview](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview). Upstream can't read the JSON output of Shopify CLI 5, so every new preview is reported as failed and never cleaned up. This fork carries the fix from upstream [PR 6](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/pull/6) and [PR 8](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/pull/8) and still installs `@shopify/cli@latest`. Pin `nebulab/shopify-pr-theme-preview@v2`. We'll go back to upstream once it ships a fix.
+> Maintained by Nebulab. Pin `nebulab/shopify-pr-theme-preview@v2`. Started as a fork of [ShopLab's action](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview).
 
 Automatically deploy and manage Shopify preview themes for pull requests. This GitHub Action creates isolated theme environments for each PR, making it easy to review changes before merging.
 
@@ -22,34 +22,17 @@ Automatically deploy and manage Shopify preview themes for pull requests. This G
 
 ## 🎯 Automatic Theme Limit Management
 
-Shopify stores have a limit of 20 development themes. This action automatically handles this limit:
+A Shopify store holds up to 20 themes (100 on Shopify Plus). When a new preview hits the limit, the action:
 
-### How it works:
-1. **Detects theme limit errors** - When creating a new theme hits the 20-theme limit
-2. **Finds the oldest theme** - Identifies themes from open PRs (sorted by last update time)
-3. **Respects protected themes** - Skips themes with the `preserve-theme` label
-4. **Auto-removes oldest theme** - Deletes it and notifies the PR author
-5. **Retries theme creation** - Automatically creates your new theme
+1. Lists the store's unpublished themes and looks for them in the comments of the repository's pull requests, where it saves each preview's theme ID.
+2. Deletes up to 2 previews that belong to closed pull requests only.
+3. Tries to create the new preview once more.
+
+Previews of open pull requests and themes the action can't match to a closed pull request are never deleted, whatever their name. If there is nothing it can safely delete, or it can't read the pull requests, the deploy fails and the comment on the pull request says what to do and lists the 5 open pull requests with a preview that were updated least recently. It reads the 500 most recently updated closed pull requests.
 
 ### Label Features:
-- **`preserve-theme`** - Add this label to protect a PR's theme from auto-deletion
-- **`rebuild-theme`** - Add this label to recreate a deleted theme
+- **`rebuild-theme`** - Add this label to pull fresh settings from the source theme, or to recreate a deleted theme
 - **`no-sync`** - Add this label to skip pulling settings from production/source theme
-
-### Auto-Removal Notification:
-When a theme is auto-removed, the PR receives this comment:
-```
-⚠️ Theme Auto-Removed Due to Store Limit
-
-Your preview theme was automatically deleted to make room for newer PRs 
-(Shopify limit: 20 themes).
-
-To recreate your preview theme:
-- Add the label `rebuild-theme` to this PR
-- Or push a new commit
-
-The theme will be automatically recreated.
-```
 
 ## 🚀 Quick Setup
 
@@ -435,7 +418,8 @@ If theme creation fails completely:
 > Failed to create the preview theme due to the following error:
 > 
 > ```
-> Theme limit exceeded (maximum 20 themes)
+> The store has reached Shopify's theme limit. No preview of a closed pull request could be deleted.
+> To make room, delete a theme you no longer need in the Shopify admin (Online Store > Themes) or close a pull request you no longer need, then re-run this workflow.
 > ```
 > 
 > Please fix the errors and push a new commit to retry.
@@ -472,11 +456,9 @@ See [examples/example.yml](examples/example.yml) for a complete workflow with al
 
 ## 📄 License
 
-MIT © [shoplab](https://github.com/ShopLab-Team)
+MIT, see [LICENSE](LICENSE)
 
 ## 🆘 Support
 
-- [Report a bug](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/issues)
-- [Request a feature](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/issues)
 - [Shopify CLI Documentation](https://shopify.dev/docs/themes/tools/cli)
 - [GitHub Actions Documentation](https://docs.github.com/actions)

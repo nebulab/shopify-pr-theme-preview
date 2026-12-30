@@ -11,7 +11,6 @@ concurrency:
 
 # Label features:
 # - Add 'rebuild-theme' label to recreate a deleted theme
-# - Add 'preserve-theme' label to protect theme from auto-deletion when hitting Shopify's 20-theme limit
 # - Add 'no-sync' label to skip pulling settings from production/source theme (uses repo JSON files)
 
 jobs:

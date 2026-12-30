@@ -78,79 +78,77 @@ check_theme_exists_by_name() {
   return 1
 }
 
-# Function to handle theme limit errors
+# Function to handle theme limit errors: deletes up to 2 previews of closed pull requests.
+# A theme is recognized by the ID marker the action leaves in the PR comments, never by its name.
+# Themes no closed PR claims, or that an open PR claims too (deploys reuse a theme by name), are kept.
+# Returns 1 when nothing was deleted, with the reason in THEME_LIMIT_REASON.
+# THEME_LIMIT_SUGGESTIONS lists the open PRs with a preview on the store, least recently updated first.
 handle_theme_limit() {
-  echo "🔍 Checking for old PR preview themes to clean up..."
-  
-  local theme_list
-  if ! theme_list=$(shopify theme list --json 2>/dev/null); then
-    echo "⚠️ Could not retrieve theme list"
+  echo "🔍 Checking for previews of closed pull requests to clean up..."
+  local unreadable="Older previews were not deleted, because the pull requests and their comments could not all be read. Check the log, and that the workflow has the pull-requests: write permission."
+
+  # Space-separated IDs, with a space at both ends so that " $id " matches whole IDs
+  local candidates
+  if ! candidates=$(shopify theme list --json 2>/dev/null | node -e '
+    const parsed = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const themes = Array.isArray(parsed) ? parsed : parsed.themes;
+    console.log(themes.filter(t => t.role === "unpublished").map(t => t.id).join(" "));
+  ' 2>/dev/null); then
+    THEME_LIMIT_REASON="Older previews were not deleted, because the store's themes could not be listed."
+    echo "⚠️ ${THEME_LIMIT_REASON}"
     return 1
   fi
+  candidates=" $candidates "
 
-  # Try to parse the JSON and find old preview themes
-  local old_preview_themes
-  old_preview_themes=$(echo "$theme_list" | node -e "
-    const data = require('fs').readFileSync(0, 'utf8');
-    try {
-      const parsed = JSON.parse(data);
-      let themes = [];
-      
-      // Handle both direct array and object with themes property
-      if (Array.isArray(parsed)) {
-        themes = parsed;
-      } else if (parsed.themes && Array.isArray(parsed.themes)) {
-        themes = parsed.themes;
-      }
-      
-      // Filter for PR preview themes (unpublished, matching our naming pattern)
-      const previewThemes = themes.filter(t => 
-        t.role === 'unpublished' && 
-        (t.name.includes('PR-') || t.name.includes('FLASH-'))
-      ).map(t => ({id: t.id, name: t.name, updated_at: t.updated_at}));
-      
-      // Sort by update date (oldest first)
-      previewThemes.sort((a, b) => new Date(a.updated_at) - new Date(b.updated_at));
-      
-      console.log(JSON.stringify(previewThemes));
-    } catch (error) {
-      console.error('Error parsing theme list:', error);
-      console.log('[]');
-    }
-  " 2>/dev/null)
+  local page cursor="" theme_id pr_number updated title suggestions=""
+  THEME_LIMIT_SUGGESTIONS=""
+  while :; do
+    if ! page=$(fetch_pr_theme_ids '["OPEN"]' "$cursor"); then
+      THEME_LIMIT_REASON="$unreadable"
+      echo "⚠️ ${THEME_LIMIT_REASON}"
+      return 1
+    fi
+    while read -r theme_id pr_number updated title; do
+      [[ -n "$theme_id" && "$candidates" == *" $theme_id "* ]] || continue
+      candidates="${candidates/ $theme_id / }"
+      # Pull requests come most recently updated first: prepending puts the oldest on top
+      suggestions="- PR #${pr_number}, last updated ${updated}: ${title}
+${suggestions}"
+    done <<< "$(echo "$page" | tail -n +2)"
+    cursor=$(echo "$page" | head -1)
+    [ -z "$cursor" ] && break
+  done
+  [ -n "$suggestions" ] && THEME_LIMIT_SUGGESTIONS="
+Open pull requests with a preview, least recently updated first:
+$(echo "$suggestions" | head -5)"
 
-  local themes_deleted=0
-  if [ -n "$old_preview_themes" ] && [ "$old_preview_themes" != "[]" ]; then
-    # Try to delete the oldest preview themes
-    local theme_ids
-    theme_ids=$(echo "$old_preview_themes" | parse_json "" "[*].id" | tr '\n' ' ')
-    
-    for theme_id in $theme_ids; do
-      if [ $themes_deleted -ge 2 ]; then
-        break  # Delete at most 2 themes
-      fi
-      
-      local theme_name
-      theme_name=$(echo "$old_preview_themes" | node -e "
-        const themes = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-        const theme = themes.find(t => t.id == '$theme_id');
-        console.log(theme ? theme.name : '');
-      ")
-      
-      echo "🗑️ Attempting to delete old preview theme: ${theme_name} (ID: ${theme_id})"
+  # ponytail: reads the 500 most recently updated closed PRs, raise the cap if older leftovers matter
+  local themes_deleted=0 pages_read=0
+  THEME_LIMIT_REASON="No preview of a closed pull request could be deleted."
+  while [ $pages_read -lt 10 ]; do
+    if ! page=$(fetch_pr_theme_ids '["CLOSED","MERGED"]' "$cursor"); then
+      THEME_LIMIT_REASON="$unreadable"
+      break
+    fi
+    for theme_id in $(echo "$page" | tail -n +2 | cut -d' ' -f1); do
+      [[ "$candidates" == *" $theme_id "* ]] || continue
+      candidates="${candidates/ $theme_id / }"
       if cleanup_failed_theme "$theme_id"; then
         themes_deleted=$((themes_deleted + 1))
+        [ $themes_deleted -ge 2 ] && break 2
       fi
     done
-  fi
+    pages_read=$((pages_read + 1))
+    cursor=$(echo "$page" | head -1)
+    [ -z "$cursor" ] && break
+  done
 
   if [ $themes_deleted -gt 0 ]; then
-    echo "✅ Deleted ${themes_deleted} old preview theme(s)"
+    echo "✅ Deleted ${themes_deleted} preview theme(s) of closed pull requests"
     return 0
-  else
-    echo "⚠️ No old preview themes found to delete"
-    return 1
   fi
+  echo "⚠️ ${THEME_LIMIT_REASON}"
+  return 1
 }
 
 # Function to post error comment on PR
@@ -383,17 +381,22 @@ create_theme_with_retry() {
 
       # Check for a theme limit error, only when no theme came back
       # (a theme name or progress message containing "limit" must not trigger it)
-      if ! printf '%s' "$parsed_json" | grep -q '"theme":{' && echo "$OUTPUT" | grep -qi "limit\|maximum\|exceeded\|too many"; then
-        echo "⚠️ Theme limit error detected"
-        if [ "$limit_cleanup_attempted" = false ] && handle_theme_limit; then
+      if ! printf '%s' "$parsed_json" | grep -q '"theme":{' && echo "$OUTPUT" | grep -qi "limit\|maximum\|exceeded\|too many\|may only have"; then
+        echo "⚠️ Theme limit error detected: $OUTPUT"
+        if [ "$limit_cleanup_attempted" = false ]; then
           limit_cleanup_attempted=true
-          echo "🔄 Retrying theme creation after cleanup..."
-          attempt=$((attempt + 1))
-          sleep 2
-          continue
+          if handle_theme_limit; then
+            # Not counted as an attempt: with max_retries=1 the loop would end without retrying
+            echo "🔄 Retrying theme creation after cleanup..."
+            sleep 2
+            continue
+          fi
+        else
+          THEME_LIMIT_REASON="Previews of closed pull requests were deleted, but the store is still full."
         fi
 
-        THEME_ERRORS="Theme limit reached and older previews could not be removed automatically."
+        THEME_ERRORS="The store has reached Shopify's theme limit. ${THEME_LIMIT_REASON}
+To make room, delete a theme you no longer need in the Shopify admin (Online Store > Themes) or close a pull request you no longer need, then re-run this workflow.${THEME_LIMIT_SUGGESTIONS}"
         # Don't post comment here - let deploy.sh handle it
         return 1
       fi

@@ -154,6 +154,58 @@ fetch_pr_comments() {
   github_api "/repos/${repo}/issues/${pr_number}/comments?per_page=100"
 }
 
+# Function to list the theme IDs saved in the comments of the repository's pull requests, 50 pull
+# requests per call. One GraphQL query returns them with their comments: the REST API would take
+# one call per pull request.
+# Usage: fetch_pr_theme_ids <JSON array of PR states> <cursor, empty for the first page>
+# Prints the next page's cursor (empty on the last page), then one line per theme, most recently
+# updated pull requests first: <theme ID> <PR number> <PR's last update> <PR title>
+# Fails when the answer has errors, or when an open PR has more comments than were read: its theme
+# could be missing from the list.
+fetch_pr_theme_ids() {
+  local payload
+  payload=$(node -e '
+    const [states, cursor] = process.argv.slice(1);
+    const [owner, name] = process.env.GITHUB_REPOSITORY.split("/");
+    const query = `query($owner: String!, $name: String!, $states: [PullRequestState!], $cursor: String) {
+      repository(owner: $owner, name: $name) {
+        pullRequests(states: $states, first: 50, after: $cursor, orderBy: {field: UPDATED_AT, direction: DESC}) {
+          pageInfo { hasNextPage endCursor }
+          nodes { number title updatedAt comments(first: 100) {
+            pageInfo { hasNextPage }
+            nodes { body authorAssociation author { __typename } }
+          } }
+        }
+      }
+    }`;
+    console.log(JSON.stringify({ query, variables: { owner, name, states: JSON.parse(states), cursor: cursor || null } }));
+  ' -- "$1" "$2")
+
+  github_api "/graphql" "POST" "$payload" | node -e '
+    const open = process.argv[1].includes("OPEN");
+    try {
+      const { data, errors } = JSON.parse(require("fs").readFileSync(0, "utf8"));
+      if (errors) throw new Error(errors.map(e => e.message).join(", "));
+      const { pageInfo, nodes } = data.repository.pullRequests;
+      if (open && nodes.some(pr => pr.comments.pageInfo.hasNextPage)) {
+        throw new Error("an open pull request has more than 100 comments");
+      }
+      // Anyone can write a marker on a public repository. On closed PRs, where it gets a theme
+      // deleted, it only counts from a bot or from someone with access to the repository.
+      const trusted = c => open || c.author?.__typename === "Bot" ||
+        ["OWNER", "MEMBER", "COLLABORATOR"].includes(c.authorAssociation);
+      const themes = nodes.flatMap(pr => pr.comments.nodes.filter(trusted).flatMap(c =>
+        [...c.body.matchAll(/<!-- (?:SHOPIFY_THEME_ID: (\d+)|THEME_NAME:.+?:ID:(\d+):END) -->/g)].map(m =>
+          // No line breaks or backticks: the title ends up in a code block of the error comment
+          [m[1] || m[2], pr.number, pr.updatedAt.slice(0, 10), pr.title.replace(/[\s`]+/g, " ")].join(" "))));
+      console.log([pageInfo.hasNextPage ? pageInfo.endCursor : "", ...themes].join("\n"));
+    } catch (e) {
+      console.error("⚠️ Could not read the pull requests: " + e.message);
+      process.exit(1);
+    }
+  ' -- "$1"
+}
+
 # Function to check if PR has a specific label
 pr_has_label() {
   local pr_number="$1"
@@ -181,4 +233,5 @@ export -f find_comment_with_theme_id
 export -f update_pr_comment
 export -f post_pr_comment
 export -f fetch_pr_comments
+export -f fetch_pr_theme_ids
 export -f pr_has_label
