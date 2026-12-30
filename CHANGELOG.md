@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The README and the example workflow no longer mention the `preserve-theme` label and the auto-removal comment, which the action hasn't supported since 1.1.0.
+- The README, `package.json` and `action.yml` point to this repository instead of ShopLab's.
 
 ## [2.0.0] - 2026-12-17
 

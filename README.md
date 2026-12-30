@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Nebulab's fork** of [ShopLab-Team/shoplab-pr-shopify-theme-preview](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview). Upstream can't read the JSON output of Shopify CLI 5, so every new preview is reported as failed and never cleaned up. This fork carries the fix from upstream [PR 6](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/pull/6) and [PR 8](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/pull/8) and still installs `@shopify/cli@latest`. Pin `nebulab/shopify-pr-theme-preview@v2`. We'll go back to upstream once it ships a fix.
+> Maintained by Nebulab. Pin `nebulab/shopify-pr-theme-preview@v2`. Started as a fork of [ShopLab's action](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview).
 
 Automatically deploy and manage Shopify preview themes for pull requests. This GitHub Action creates isolated theme environments for each PR, making it easy to review changes before merging.
 
@@ -456,11 +456,9 @@ See [examples/example.yml](examples/example.yml) for a complete workflow with al
 
 ## 📄 License
 
-MIT © [shoplab](https://github.com/ShopLab-Team)
+MIT, see [LICENSE](LICENSE)
 
 ## 🆘 Support
 
-- [Report a bug](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/issues)
-- [Request a feature](https://github.com/ShopLab-Team/shoplab-pr-shopify-theme-preview/issues)
 - [Shopify CLI Documentation](https://shopify.dev/docs/themes/tools/cli)
 - [GitHub Actions Documentation](https://docs.github.com/actions)
